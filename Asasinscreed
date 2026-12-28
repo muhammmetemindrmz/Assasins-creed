@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sana Özel Mobil Macera Oyunu</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #121214;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            height: 100%;
+            max-height: 850px;
+            background: #1a1a24;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border-radius: 12px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #141124, #1b1633, #22143b);
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: white;
+            text-align: center;
+            background: rgba(20, 17, 36, 0.95);
+            z-index: 10;
+        }
+        h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+            color: #00ffcc;
+            text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .subtitle {
+            font-size: 13px;
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+        .customizer-box {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .custom-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .custom-row label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #e0e0e0;
+        }
+        .custom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-arrow {
+            background: #3a325a;
+            border: none;
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-arrow:active { background: #00ffcc; color: black; }
+        .val-display {
+            min-width: 80px;
+            font-size: 12px;
+            background: #251e3d;
+            padding: 4px 8px;
+            border-radius: 4px;
+            border: 1px solid #443a6b;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #00ffcc, #00b3ff);
+            color: #0e0b1e;
+            border: none;
+            padding: 14px 35px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 255, 204, 0.4);
+            transition: transform 0.1s;
+            text-transform: uppercase;
+            width: 80%;
+        }
+        .btn-primary:active {
+            transform: scale(0.95);
+        }
+        #preview-avatar {
+            width: 60px;
+            height: 60px;
+            background: #251e3d;
+            border-radius: 50%;
+            margin: 10px auto;
+            border: 2px solid #00ffcc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #gameover-screen {
+            display: none;
+        }
+        .score-display {
+            font-size: 20px;
+            margin: 10px 0;
+            color: #ffd700;
+        }
+        .highscore-display {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 25px;
+        }
+        /* Dokunmatik kontrol alanları */
+        #touch-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            height: 100px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .touch-btn {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 32px;
+            pointer-events: auto;
+            backdrop-filter: blur(5px);
+        }
+        .touch-btn:active {
+            background: rgba(0, 255, 204, 0.4);
+            border-color: #00ffcc;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Menü & Karakter Özelleştirme Ekranı -->
+    <div id="start-screen" class="screen">
+        <h1>MACERA BAŞLIYOR</h1>
+        <div class="subtitle">Karakterini kendine göre tasarla ve tırman!</div>
+        
+        <div id="preview-container">
+            <canvas id="avatar-canvas" width="80" height="80"></canvas>
+        </div>
+
+        <div class="customizer-box">
+            <div class="custom-row">
+                <label>Ten Rengi</label>
+                <div class="custom-controls">
+                    <button class="btn-arrow" onclick="changeCustom('skin', -1)">◀</button>
+                    <span class="val-display" id="val-skin">Buğday</span>
+                    <button class="btn-arrow" onclick="changeCustom('skin', 1)">▶</button>
+                </div>
+            </div>
+            <div class="custom-row">
+                <label>Saç Modeli</label>
+                <div class="custom-controls">
+                    <button class="btn-arrow" onclick="changeCustom('hairStyle', -1)">◀</button>
+                    <span class="val-display" id="val-hairStyle">Kısa/Dağınık</span>
+                    <button class="btn-arrow" onclick="changeCustom('hairStyle', 1)">▶</button>
+                </div>
+            </div>
+            <div class="custom-row">
+                <label>Saç Rengi</label>
+                <div class="custom-controls">
+                    <button class="btn-arrow" onclick="changeCustom('hairColor', -1)">◀</button>
+                    <span class="val-display" id="val-hairColor">Siyah</span>
+                    <button class="btn-arrow" onclick="changeCustom('hairColor', 1)">▶</button>
+                </div>
+            </div>
+            <div class="custom-row">
+                <label>Sakal / Bıyık</label>
+                <div class="custom-controls">
+                    <button class="btn-arrow" onclick="changeCustom('beard', -1)">◀</button>
+                    <span class="val-display" id="val-beard">Kirli Sakal</span>
+                    <button class="btn-arrow" onclick="changeCustom('beard', 1)">▶</button>
+                </div>
+            </div>
+            <div class="custom-row">
+                <label>Gözlük</label>
+                <div class="custom-controls">
+                    <button class="btn-arrow" onclick="changeCustom('glasses', -1)">◀</button>
+                    <span class="val-display" id="val-glasses">Yok</span>
+                    <button class="btn-arrow" onclick="changeCustom('glasses', 1)">▶</button>
+                </div>
+            </div>
+            <div class="custom-row">
+                <label>Kıyafet</label>
+                <div class="custom-controls">
+                    <button class="btn-arrow" onclick="changeCustom('shirt', -1)">◀</button>
+                    <span class="val-display" id="val-shirt">Kırmızı Hoodie</span>
+                    <button class="btn-arrow" onclick="changeCustom('shirt', 1)">▶</button>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="startGame()">OYUNA BAŞLA</button>
+        <p style="font-size: 11px; margin-top: 15px; color: #888;">Mobil: Ekranın soluna/sağına dokun | PC: ← → Tuşları</p>
+    </div>
+
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameover-screen" class="screen">
+        <h1 style="color: #ff3366; text-shadow: 0 0 10px rgba(255, 51, 102, 0.5);">OYUN BİTTİ</h1>
+        <div class="score-display">Skorun: <span id="final-score">0</span></div>
+        <div class="highscore-display">En Yüksek Skor: <span id="best-score">0</span></div>
+        <button class="btn-primary" onclick="restartGame()">TEKRAR DENE</button>
+    </div>
+
+    <!-- Mobil Dokunmatik Alanlar -->
+    <div id="touch-controls">
+        <div class="touch-btn" id="btn-left">◀</div>
+        <div class="touch-btn" id="btn-right">▶</div>
+    </div>
+
+    <!-- Oyun Çizim Alanı -->
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const avatarCanvas = document.getElementById('avatar-canvas');
+    const avCtx = avatarCanvas.getContext('2d');
+
+    // Özelleştirme seçenekleri
+    const options = {
+        skin: ['#f5c298', '#dfa070', '#eec29a', '#c68650', '#ffd6b3'],
+        skinNames: ['Buğday', 'Esmer', 'Açık Ten', 'Koyu Esmer', 'Beyaz'],
+        hairStyle: ['short', 'fade', 'curly', 'cap', 'long'],
+        hairStyleNames: ['Kısa', 'Modern/Fade', 'Kıvırcık', 'Şapkalı', 'Uzun'],
+        hairColor: ['#1a1a1a', '#4a2e1b', '#8c5225', '#b38f2e', '#404040'],
+        hairColorNames: ['Siyah', 'Koyu Kahve', 'Kızıl/Kahve', 'Kumral/Sarı', 'Kır/Gri'],
+        beard: ['none', 'stubble', 'full', 'mustache'],
+        beardNames: ['Yok', 'Kirli Sakal', 'Tam Sakal', 'Bıyık'],
+        glasses: ['none', 'black', 'round', 'sunglasses'],
+        glassesNames: ['Yok', 'Siyah Çerçeve', 'Yuvarlak', 'Güneş Gözlüğü'],
+        shirt: ['#ff3366', '#3399ff', '#33cc66', '#ffaa00', '#222222', '#8833ff'],
+        shirtNames: ['Kırmızı Hoodie', 'Mavi T-Shirt', 'Yeşil Ceket', 'Turuncu', 'Siyah Sweat', 'Mor Hoodie']
+    };
+
+    let userConfig = {
+        skin: 0,
+        hairStyle: 0,
+        hairColor: 0,
+        beard: 1,
+        glasses: 0,
+        shirt: 0
+    };
+
+    function updateCustomUI() {
+        document.getElementById('val-skin').textContent = options.skinNames[userConfig.skin];
+        document.getElementById('val-hairStyle').textContent = options.hairStyleNames[userConfig.hairStyle];
+        document.getElementById('val-hairColor').textContent = options.hairColorNames[userConfig.hairColor];
+        document.getElementById('val-beard').textContent = options.beardNames[userConfig.beard];
+        document.getElementById('val-glasses').textContent = options.glassesNames[userConfig.glasses];
+        document.getElementById('val-shirt').textContent = options.shirtNames[userConfig.shirt];
+        drawAvatar(avCtx, 40, 40, 1.2);
+    }
+
+    function changeCustom(prop, dir) {
+        let count = options[prop].length;
+        userConfig[prop] = (userConfig[prop] + dir + count) % count;
+        updateCustomUI();
+        playBeep(400, 0.03, 'sine');
+    }
+
+    // Ses Sentezleyici (Web Audio)
+    let audioCtx = null;
+    function initAudio() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    function playBeep(freq, duration, type='triangle', vol=0.1) {
+        if (!audioCtx) return;
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function drawAvatar(c, x, y, scale=1) {
+        c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+        c.save();
+        c.translate(x, y);
+        c.scale(scale, scale);
+
+        let skin = options.skin[userConfig.skin];
+        let hair = options.hairColor[userConfig.hairColor];
+        let shirt = options.shirt[userConfig.shirt];
+
+        // Vücut/Kıyafet
+        c.fillStyle = shirt;
+        c.beginPath();
+        c.arc(0, 26, 16, Math.PI, 0);
+        c.fill();
+        // Hoodie kapüşon detay
+        c.fillStyle = '#111';
+        c.beginPath();
+        c.arc(0, 14, 5, 0, Math.PI*2);
+        c.fill();
+
+        // Kafa
+        c.fillStyle = skin;
+        c.beginPath();
+        c.arc(0, 0, 14, 0, Math.PI * 2);
+        c.fill();
+
+        // Kulaklar
+        c.fillStyle = skin;
+        c.beginPath(); c.arc(-14, 0, 3, 0, Math.PI*2); c.fill();
+        c.beginPath(); c.arc(14, 0, 3, 0, Math.PI*2); c.fill();
+
+        // Gözler
+        c.fillStyle = '#222';
+        c.beginPath(); c.arc(-5, -2, 2, 0, Math.PI*2); c.fill();
+        c.beginPath(); c.arc(5, -2, 2, 0, Math.PI*2); c.fill();
+
+        // Sakal / Bıyık
+        let beardType = options.beard[userConfig.beard];
+        if (beardType !== 'none') {
+            c.fillStyle = (beardType === 'stubble') ? 'rgba(0,0,0,0.35)' : hair;
+            if (beardType === 'stubble' || beardType === 'full') {
+                c.beginPath();
+                c.arc(0, 4, 11, 0, Math.PI);
+                c.fill();
+            }
+            if (beardType === 'mustache' || beardType === 'full') {
+                c.fillRect(-7, 2, 14, 3);
+            }
+        }
+
+        // Saç
+        let style = options.hairStyle[userConfig.hairStyle];
+        c.fillStyle = hair;
+        if (style === 'short') {
+            c.beginPath();
+            c.arc(0, -5, 14, Math.PI, 0);
+            c.fill();
+            c.fillRect(-14, -8, 28, 4);
+        } else if (style === 'fade') {
+            c.beginPath();
+            c.arc(0, -6, 13, Math.PI, 0);
+            c.fill();
+            c.fillRect(-10, -13, 20, 6);
+        } else if (style === 'curly') {
+            for (let i = -13; i <= 13; i += 5) {
+                c.beginPath(); c.arc(i, -11, 4, 0, Math.PI*2); c.fill();
+                c.beginPath(); c.arc(i, -7, 4, 0, Math.PI*2); c.fill();
+            }
+        } else if (style === 'cap') {
+            c.fillStyle = '#00ffcc';
+            c.beginPath(); c.arc(0, -6, 13, Math.PI, 0); c.fill();
+            c.fillRect(-4, -14, 18, 4); // Şapka siperi
+        } else if (style === 'long') {
+            c.beginPath();
+            c.arc(0, -5, 14, Math.PI, 0);
+            c.fill();
+            c.fillRect(-14, -6, 4, 14);
+            c.fillRect(10, -6, 4, 14);
+        }
+
+        // Gözlük
+        let glType = options.glasses[userConfig.glasses];
+        if (glType !== 'none') {
+            c.strokeStyle = (glType === 'sunglasses') ? '#111' : '#fff';
+            c.lineWidth = 1.5;
+            if (glType === 'sunglasses') c.fillStyle = 'rgba(0,0,0,0.85)';
+            c.beginPath(); c.arc(-5, -2, 4, 0, Math.PI*2); if(glType==='sunglasses') c.fill(); c.stroke();
+            c.beginPath(); c.arc(5, -2, 4, 0, Math.PI*2); if(glType==='sunglasses') c.fill(); c.stroke();
+            c.beginPath(); c.moveTo(-1, -2); c.lineTo(1, -2); c.stroke();
+        }
+
+        // Ağız / Gülümseme
+        c.strokeStyle = '#333';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.arc(0, 4, 3, 0.1, Math.PI - 0.1);
+        c.stroke();
+
+        c.restore();
+    }
+
+    // Oyun Değişkenleri
+    let gameState = 'START'; // START, PLAYING, GAMEOVER
+    let player, platforms, coins, obstacles, particles;
+    let score = 0, highscore = localStorage.getItem('hs_jump') || 0;
+    let cameraY = 0;
+    let keys = {};
+    let isTouchLeft = false;
+    let isTouchRight = false;
+
+    function resizeCanvas() {
+        const rect = canvas.parentNode.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Kontroller
+    window.addEventListener('keydown', e => { keys[e.code] = true; });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    const btnL = document.getElementById('btn-left');
+    const btnR = document.getElementById('btn-right');
+    btnL.addEventListener('touchstart', (e) => { e.preventDefault(); isTouchLeft = true; });
+    btnL.addEventListener('touchend', () => { isTouchLeft = false; });
+    btnR.addEventListener('touchstart', (e) => { e.preventDefault(); isTouchRight = true; });
+    btnR.addEventListener('touchend', () => { isTouchRight = false; });
+
+    // Fare desteği
+    btnL.addEventListener('mousedown', () => { isTouchLeft = true; });
+    btnL.addEventListener('mouseup', () => { isTouchLeft = false; });
+    btnR.addEventListener('mousedown', () => { isTouchRight = true; });
+    btnR.addEventListener('mouseup', () => { isTouchRight = false; });
+
+    function startGame() {
+        initAudio();
+        document.getElementById('start-screen').style.display = 'none';
+        document.getElementById('gameover-screen').style.display = 'none';
+        gameState = 'PLAYING';
+        initGame();
+        playBeep(523.25, 0.1, 'sine');
+        setTimeout(() => playBeep(659.25, 0.12, 'sine'), 100);
+        setTimeout(() => playBeep(783.99, 0.15, 'sine'), 200);
+    }
+
+    function restartGame() {
+        document.getElementById('gameover-screen').style.display = 'none';
+        gameState = 'PLAYING';
+        initGame();
+    }
+
+    function initGame() {
+        score = 0;
+        cameraY = 0;
+        
+        player = {
+            x: canvas.width / 2,
+            y: canvas.height - 120,
+            width: 32,
+            height: 44,
+            vx: 0,
+            vy: -15,
+            speed: 5.5,
+            gravity: 0.45,
+            jumpForce: -13.5,
+            shield: 0,
+            rocket: 0
+        };
+
+        platforms = [];
+        coins = [];
+        obstacles = [];
+        particles = [];
+
+        // Başlangıç zemini
+        platforms.push({ x: 0, y: canvas.height - 30, w: canvas.width, h: 30, type: 'normal' });
+
+        // İlk platformlar
+        for (let i = 0; i < 12; i++) {
+            spawnPlatform(canvas.height - 100 - i * 85);
+        }
+    }
+
+    function spawnPlatform(y) {
+        let w = Math.max(60, 100 - Math.min(score / 50, 40));
+        let x = Math.random() * (canvas.width - w);
+        let type = 'normal';
+        let r = Math.random();
+        if (r < 0.15 && score > 200) type = 'moving';
+        else if (r < 0.25 && score > 400) type = 'breakable';
+
+        platforms.push({ x, y, w, h: 14, type, vx: type === 'moving' ? (Math.random() > 0.5 ? 1.5 : -1.5) : 0 });
+
+        // Coin ekle
+        if (Math.random() < 0.4) {
+            coins.push({ x: x + w / 2, y: y - 25, collected: false });
+        }
+
+        // Engel veya Güçlendirici
+        if (Math.random() < 0.08 && score > 300) {
+            obstacles.push({ x: x + w/2, y: y - 28, r: 10, type: 'spike' });
+        } else if (Math.random() < 0.03) {
+            obstacles.push({ x: x + w/2, y: y - 25, r: 12, type: 'rocket' });
+        }
+    }
+
+    function spawnParticle(x, y, color) {
+        for (let i = 0; i < 8; i++) {
+            particles.push({
+                x, y,
+                vx: (Math.random() - 0.5) * 5,
+                vy: (Math.random() - 0.5) * 5,
+                r: Math.random() * 3 + 2,
+                color,
+                life: 1
+            });
+        }
+    }
+
+    // Oyun Döngüsü
+    function update() {
+        if (gameState !== 'PLAYING') return;
+
+        // Oyuncu Hareket
+        if (keys['ArrowLeft'] || isTouchLeft) {
+            player.vx = -player.speed;
+        } else if (keys['ArrowRight'] || isTouchRight) {
+            player.vx = player.speed;
+        } else {
+            player.vx *= 0.8;
+        }
+
+        if (player.rocket > 0) {
+            player.vy = -12;
+            player.rocket--;
+            if (Math.random() < 0.4) spawnParticle(player.x, player.y + 20, '#ff9900');
+        } else {
+            player.vy += player.gravity;
+        }
+
+        player.x += player.vx;
+        player.y += player.vy;
+
+        // Ekran Kenarları
+        if (player.x < 0) player.x = canvas.width;
+        if (player.x > canvas.width) player.x = 0;
+
+        // Kamera Takibi
+        if (player.y < cameraY + canvas.height * 0.45) {
+            let diff = (cameraY + canvas.height * 0.45) - player.y;
+            cameraY -= diff;
+            score += Math.floor(diff * 0.1);
+        }
+
+        // Platform Çarpışması (Sadece düşerken)
+        if (player.vy > 0 && player.rocket <= 0) {
+            platforms.forEach(p => {
+                if (player.x + 12 > p.x && player.x - 12 < p.x + p.w &&
+                    player.y + player.height / 2 >= p.y && player.y + player.height / 2 <= p.y + p.h + 6) {
+                    
+                    if (p.type === 'breakable') {
+                        p.broken = true;
+                        playBeep(200, 0.08, 'sawtooth');
+                        spawnParticle(p.x + p.w/2, p.y, '#8b5a2b');
+                    } else {
+                        player.vy = player.jumpForce;
+                        player.y = p.y - player.height / 2;
+                        playBeep(330, 0.08, 'triangle');
+                        spawnParticle(player.x, player.y + player.height/2, '#00ffcc');
+                    }
+                }
+            });
+        }
+
+        // Altın Toplama
+        coins.forEach(c => {
+            if (!c.collected && Math.hypot(player.x - c.x, player.y - c.y) < 25) {
+                c.collected = true;
+                score += 50;
+                playBeep(880, 0.12, 'sine', 0.15);
+                spawnParticle(c.x, c.y, '#ffd700');
+            }
+        });
+
+        // Engeller & Güçlendiriciler
+        obstacles.forEach(o => {
+            if (Math.hypot(player.x - o.x, player.y - o.y) < 22) {
+                if (o.type === 'spike' && player.rocket <= 0) {
+                    playBeep(120, 0.3, 'sawtooth');
+                    gameOver();
+                } else if (o.type === 'rocket') {
+                    player.rocket = 120;
+                    o.collected = true;
+                    playBeep(600, 0.4, 'sine');
+                }
+            }
+        });
+
+        // Temizlik ve Yeni Platform Oluşturma
+        platforms = platforms.filter(p => !p.broken && p.y < cameraY + canvas.height + 50);
+        coins = coins.filter(c => !c.collected && c.y < cameraY + canvas.height + 50);
+        obstacles = obstacles.filter(o => !o.collected && o.y < cameraY + canvas.height + 50);
+
+        while (platforms.length < 15) {
+            let topY = platforms.reduce((min, p) => p.y < min ? p.y : min, canvas.height);
+            spawnPlatform(topY - 85);
+        }
+
+        // Parçacıklar
+        particles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.03;
+        });
+        particles = particles.filter(p => p.life > 0);
+
+        // Düştü mü kontrolü
+        if (player.y > cameraY + canvas.height + 30) {
+            gameOver();
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.save();
+        ctx.translate(0, -cameraY);
+
+        // Arka plan yıldızlar/parıltılar
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+        for (let i = 0; i < 20; i++) {
+            let sy = Math.floor((cameraY + i * 50) / canvas.height) * canvas.height + (i * 45) % canvas.height;
+            ctx.fillRect((i * 73) % canvas.width, sy, 2, 2);
+        }
+
+        // Platformlar
+        platforms.forEach(p => {
+            if (p.type === 'moving') {
+                p.x += p.vx;
+                if (p.x <= 0 || p.x + p.w >= canvas.width) p.vx *= -1;
+                ctx.fillStyle = '#00b3ff';
+            } else if (p.type === 'breakable') {
+                ctx.fillStyle = '#ff6633';
+            } else {
+                ctx.fillStyle = '#5c45a0';
+            }
+            ctx.fillRect(p.x, p.y, p.w, p.h);
+            ctx.fillStyle = '#00ffcc';
+            ctx.fillRect(p.x, p.y, p.w, 3);
+        });
+
+        // Altınlar
+        coins.forEach(c => {
+            if (!c.collected) {
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(c.x, c.y, 7, 0, Math.PI*2);
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        });
+
+        // Engeller
+        obstacles.forEach(o => {
+            if (o.type === 'spike') {
+                ctx.fillStyle = '#ff3366';
+                ctx.beginPath();
+                ctx.moveTo(o.x - 10, o.y + 10);
+                ctx.lineTo(o.x, o.y - 12);
+                ctx.lineTo(o.x + 10, o.y + 10);
+                ctx.closePath();
+                ctx.fill();
+            } else if (o.type === 'rocket' && !o.collected) {
+                ctx.fillStyle = '#ffaa00';
+                ctx.fillRect(o.x - 6, o.y - 10, 12, 20);
+                ctx.fillStyle = '#ff3300';
+                ctx.beginPath();
+                ctx.moveTo(o.x - 6, o.y - 10);
+                ctx.lineTo(o.x, o.y - 18);
+                ctx.lineTo(o.x + 6, o.y - 10);
+                ctx.fill();
+            }
+        });
+
+        // Karakter Çizimi
+        drawAvatar(ctx, player.x, player.y, 0.9);
+
+        // Roket efekti
+        if (player.rocket > 0) {
+            ctx.fillStyle = '#ff3300';
+            ctx.fillRect(player.x - 6, player.y + 20, 12, 12);
+        }
+
+        // Parçacıklar
+        particles.forEach(p => {
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.life;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1.0;
+
+        ctx.restore();
+
+        // HUD (Arayüz)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+        ctx.fillRect(10, 10, 140, 36);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(`SKOR: ${score}`, 20, 33);
+    }
+
+    function gameOver() {
+        gameState = 'GAMEOVER';
+        if (score > highscore) {
+            highscore = score;
+            localStorage.setItem('hs_jump', highscore);
+        }
+        document.getElementById('final-score').textContent = score;
+        document.getElementById('best-score').textContent = highscore;
+        document.getElementById('gameover-screen').style.display = 'flex';
+    }
+
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    updateCustomUI();
+    loop();
+</script>
+
+</body>
+</html>
